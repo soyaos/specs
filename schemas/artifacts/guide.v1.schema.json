@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specs.soyaos.ai/schemas/artifacts/guide.v1.schema.json",
+  "title": "Writing Guide v1",
+  "description": "Canonical schema for the printable writing-guide artifact produced by Compo (DD-008). Rendered by templates/guide.html.tmpl and templates/guide.pdf.tmpl. Field counts are HARD constraints — the templates allocate exactly the declared number of slots; violating the counts will produce empty cards or truncated content.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "opening_direction",
+    "writing_points",
+    "vocabulary",
+    "good_phrases",
+    "pitfalls",
+    "sample_paragraph"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Original essay title supplied by the parent, echoed verbatim.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "opening_direction": {
+      "type": "string",
+      "description": "How the child should open the essay. One paragraph, 60-120 Chinese characters.",
+      "minLength": 60,
+      "maxLength": 240
+    },
+    "writing_points": {
+      "type": "array",
+      "description": "Exactly three writing-point cards. The HTML/PDF templates allocate three card slots.",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title_zh", "body_zh"],
+        "properties": {
+          "title_zh": {
+            "type": "string",
+            "description": "Card heading, 4-10 Chinese characters.",
+            "minLength": 4,
+            "maxLength": 20
+          },
+          "body_zh": {
+            "type": "string",
+            "description": "Card body, 40-80 Chinese characters.",
+            "minLength": 40,
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    "vocabulary": {
+      "type": "array",
+      "description": "Exactly eight 'good words' with their meanings.",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["word", "meaning_zh"],
+        "properties": {
+          "word": {
+            "type": "string",
+            "description": "Vocabulary item, 2-4 Chinese characters.",
+            "minLength": 2,
+            "maxLength": 8
+          },
+          "meaning_zh": {
+            "type": "string",
+            "description": "Meaning, 6-18 Chinese characters.",
+            "minLength": 6,
+            "maxLength": 36
+          }
+        }
+      }
+    },
+    "good_phrases": {
+      "type": "array",
+      "description": "Exactly five 'good sentences' with reasons why they work.",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["phrase", "why_zh"],
+        "properties": {
+          "phrase": {
+            "type": "string",
+            "description": "The sentence itself, 10-28 Chinese characters.",
+            "minLength": 10,
+            "maxLength": 56
+          },
+          "why_zh": {
+            "type": "string",
+            "description": "Why this sentence is good, 10-24 Chinese characters.",
+            "minLength": 10,
+            "maxLength": 48
+          }
+        }
+      }
+    },
+    "pitfalls": {
+      "type": "array",
+      "description": "Exactly three pitfalls to avoid, each with a fix.",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title_zh", "fix_zh"],
+        "properties": {
+          "title_zh": {
+            "type": "string",
+            "description": "Pitfall name, 4-8 Chinese characters.",
+            "minLength": 4,
+            "maxLength": 16
+          },
+          "fix_zh": {
+            "type": "string",
+            "description": "How to avoid it, 20-50 Chinese characters.",
+            "minLength": 20,
+            "maxLength": 100
+          }
+        }
+      }
+    },
+    "sample_paragraph": {
+      "type": "string",
+      "description": "A teacher-authored sample paragraph the child can imitate but not copy. 120-200 Chinese characters; must match the inferred grade level.",
+      "minLength": 120,
+      "maxLength": 400
+    }
+  }
+}

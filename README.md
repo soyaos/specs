@@ -13,7 +13,8 @@ specs/
 └── cli/v0.md            # Canonical `soyaos` CLI verbs + flags
 
 schemas/
-└── soyapack/v0/         # JSON Schema for SoyaPack manifest — IDE & CI consumable
+├── soyapack/v0/         # JSON Schema for SoyaPack manifest — IDE & CI consumable
+└── artifacts/           # JSON Schemas for canonical artifact payloads (e.g. guide.v1)
 
 rfcs/
 ├── README.md            # How the SoyaOS RFC process works
@@ -36,7 +37,8 @@ Every implementation that claims to implement a spec **must** declare which vers
 - [Capability vocabulary](specs/soyapack/v0/capabilities.md)
 - [Bundle layout & OCI mediaType](specs/bundle/v0.md)
 - [CLI v0 surface](specs/cli/v0.md)
-- [JSON Schema](schemas/soyapack/v0/manifest.schema.json)
+- [SoyaPack manifest JSON Schema](schemas/soyapack/v0/manifest.schema.json)
+- [Writing guide v1 (Compo artifact) JSON Schema](schemas/artifacts/guide.v1.schema.json)
 - [RFC process](rfcs/README.md)
 
 ## License
