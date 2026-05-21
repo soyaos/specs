@@ -31,6 +31,7 @@ The manifest is YAML. Field names are `snake_case`. Unknown top-level fields **m
 | `inputs` | array of `{name, type, optional?, items?}` | Input parameter schema. |
 | `prompt.scaffold` | enum | `minimal-input-high-quality` / `chain-of-thought` / `…`. |
 | `prompt.tools` | array of strings | Tool names the Agent may call. |
+| `prompt.steps` | array of `{id, prompt}` | Optional N-stage prompt chain; mutually exclusive with `entry`. See [Prompt steps](#prompt-steps). (APP-550) |
 | `prompt.upstream` | object | Optional per-Agent BYOK override. See [Prompt upstream](#prompt-upstream). |
 | `artifacts` | array of `{kind, schema}` | Output forms. `kind ∈ {html, pdf, long_image, markdown, xlsx, mp4}`. (Proposed DD-012) |
 | `schedules` | array of schedule entries | See [Schedules](#schedules). (DD-007) |
@@ -39,6 +40,34 @@ The manifest is YAML. Field names are `snake_case`. Unknown top-level fields **m
 | `state` | object | See [State](#state). (DD-010) |
 | `sandbox` | object | See [Sandbox](#sandbox). (DD-011) |
 | `uses` | array of `"name@version"` | Skill / Memory pin-exact references. |
+
+### Prompt steps
+
+The `prompt.steps[]` segment expresses an Agent whose system prompt is
+split across N sequential stages. The kernel runs each stage with the
+previous stage's *full* response fed in as the user message of the
+next stage; only the final stage's stream is forwarded to the caller.
+This is how Compo (DD-008) reaches its grade-school-ready output
+quality (APP-550 Phase B): analyze → generate → refine.
+
+```yaml
+prompt:
+  steps:
+    - { id: analyze,  prompt: prompts/analyze_sample.md }
+    - { id: generate, prompt: prompts/generate_guide.md }
+    - { id: refine,   prompt: prompts/refine_for_grade.md }
+```
+
+Rules:
+
+- `prompt.steps[]` is **mutually exclusive** with the top-level
+  `entry`. Specify exactly one.
+- Each step requires `id` (short stable handle for logs/traces) and
+  `prompt` (path relative to the Pack root).
+- Step `id`s must be unique within the chain.
+- The chain runs sequentially with full responses (not deltas) between
+  steps; long chains can therefore take O(sum-of-step-latencies). Pin
+  reasonable upstream timeouts.
 
 ### Prompt upstream
 
@@ -90,11 +119,36 @@ schedules:
 
 ### Channels (DD-006)
 
+Two binding forms coexist:
+
+- `binding_template` — free-form placeholder filled at deploy time
+  (the original v0 shape; still valid).
+- `binding_id` + `secrets` — deploy-time-locked binding plus an
+  env-var-ref secret map. Used by NewsBeam (APP-552) so a Pack can
+  declare which DingTalk robot it pushes to without embedding creds.
+
 ```yaml
 channels:
   - kind: dingtalk          # dingtalk | feishu | wework | wechat-mp | wechat-cs | webhook
     binding_template: "<bound at deploy time>"
+
+  - kind: dingtalk
+    binding_id: news-beam-test
+    secrets:
+      access_token_ref: ${SOYA_DINGTALK_ACCESS_TOKEN}
+      secret_ref:       ${SOYA_DINGTALK_SECRET}
 ```
+
+Rules:
+
+- `kind` is required and must be one of the enumerated channel kinds.
+- Every value under `secrets` **must** be of the form `${ENV_NAME}`
+  matching `^\$\{[A-Z_][A-Z0-9_]+\}$`. Inline secrets are forbidden;
+  the schema rejects literals (same precedent as
+  `prompt.upstream.api_key_ref`, APP-543).
+- If the referenced env var is unset at dispatch time, the kernel
+  logs a warning and refuses to deliver — schedule triggers will
+  fail, but register-time registration is not blocked.
 
 ### Actions (DD-010)
 

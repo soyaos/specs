@@ -101,6 +101,28 @@
           "type": "array",
           "items": { "type": "string" }
         },
+        "steps": {
+          "type": "array",
+          "description": "Optional N-stage prompt chain. Mutually exclusive with top-level `entry`. The kernel feeds each stage's full response as the user input of the next; only the final stage's stream is returned to the caller.",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "prompt"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Short stable handle (used in logs / trace spans).",
+                "minLength": 1
+              },
+              "prompt": {
+                "type": "string",
+                "description": "Path to the stage's system prompt, relative to the Pack root.",
+                "minLength": 1
+              }
+            }
+          }
+        },
         "upstream": {
           "type": "object",
           "additionalProperties": false,
@@ -157,7 +179,19 @@
         "required": ["kind"],
         "properties": {
           "kind": { "enum": ["dingtalk", "feishu", "wework", "wechat-mp", "wechat-cs", "webhook"] },
-          "binding_template": { "type": "string" }
+          "binding_template": { "type": "string" },
+          "binding_id": {
+            "type": "string",
+            "description": "Stable identifier of the deploy-time-locked channel binding the Agent pushes to."
+          },
+          "secrets": {
+            "type": "object",
+            "description": "Map of secret-name → env-var reference. Every value must be of the form ${ENV_NAME}; inline secrets are forbidden.",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^\\$\\{[A-Z_][A-Z0-9_]+\\}$"
+            }
+          }
         }
       }
     },
