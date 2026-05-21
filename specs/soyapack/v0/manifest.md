@@ -31,6 +31,7 @@ The manifest is YAML. Field names are `snake_case`. Unknown top-level fields **m
 | `inputs` | array of `{name, type, optional?, items?}` | Input parameter schema. |
 | `prompt.scaffold` | enum | `minimal-input-high-quality` / `chain-of-thought` / `…`. |
 | `prompt.tools` | array of strings | Tool names the Agent may call. |
+| `prompt.upstream` | object | Optional per-Agent BYOK override. See [Prompt upstream](#prompt-upstream). |
 | `artifacts` | array of `{kind, schema}` | Output forms. `kind ∈ {html, pdf, long_image, markdown, xlsx, mp4}`. (Proposed DD-012) |
 | `schedules` | array of schedule entries | See [Schedules](#schedules). (DD-007) |
 | `channels` | array of `{kind, binding_template}` | See [Channels](#channels). (DD-006) |
@@ -38,6 +39,43 @@ The manifest is YAML. Field names are `snake_case`. Unknown top-level fields **m
 | `state` | object | See [State](#state). (DD-010) |
 | `sandbox` | object | See [Sandbox](#sandbox). (DD-011) |
 | `uses` | array of `"name@version"` | Skill / Memory pin-exact references. |
+
+### Prompt upstream
+
+The `prompt.upstream` segment lets an Agent author pin a specific
+OpenAI-Compatible upstream (model + base URL + API key) so the Pack
+runs identically on any operator's SoyaOS install. The runtime resolves
+the upstream by merging this declaration over the operator's env
+defaults:
+
+```
+manifest.prompt.upstream  >  env SOYA_MODEL_*  >  built-in defaults
+```
+
+```yaml
+prompt:
+  scaffold: minimal-input-high-quality
+  tools: [tool.parse_input]
+  upstream:
+    provider: openai-compat          # only value accepted in v0
+    base_url: https://api.deepseek.com/v1   # optional; overrides SOYA_MODEL_BASE_URL
+    model: deepseek-chat                    # optional; overrides SOYA_MODEL_DEFAULT
+    api_key_ref: ${MY_AGENT_API_KEY}        # optional; overrides SOYA_MODEL_API_KEY
+```
+
+Rules:
+
+- `provider` is required when `upstream` is present and **must** be
+  `openai-compat`. Other providers are reserved for later milestones.
+- `base_url` and `model` are optional; either may be omitted to fall
+  through to env defaults.
+- `api_key_ref` **must** be of the form `${ENV_NAME}` matching
+  `^\$\{[A-Z_][A-Z0-9_]+\}$`. Inline secrets (`api_key: sk-...`) are
+  forbidden — the schema rejects unknown fields under `upstream`, so a
+  literal `api_key` will fail to load.
+- The env name referenced by `api_key_ref` is resolved at dispatch
+  time on the SoyaOS host; if unset, the resolver falls through to the
+  env-level `SOYA_MODEL_API_KEY`.
 
 ### Schedules (DD-007)
 
