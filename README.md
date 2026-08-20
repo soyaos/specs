@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="SoyaOS" width="120" height="120" />
+</p>
+
 # soyaos/specs
 
 **Source of truth** for SoyaOS contracts that span multiple implementation repos.
