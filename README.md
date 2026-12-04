@@ -14,7 +14,7 @@ Code in [`soyaos/soyaos`](https://github.com/soyaos/soyaos), SDK code in `soyaos
 specs/
 ├── soyapack/v0/         # SoyaPack manifest, capability declarations
 ├── bundle/v0.md         # OCI mediaType + .spk archive layout
-└── cli/v0.md            # Canonical `soyaos` CLI verbs + flags
+└── cli/v0.md            # Canonical `soya` CLI verbs + flags
 
 schemas/
 ├── soyapack/v0/         # JSON Schema for SoyaPack manifest — IDE & CI consumable
@@ -32,7 +32,7 @@ rfcs/
 
 ## Conformance
 
-Every implementation that claims to implement a spec **must** declare which version it implements (e.g. `spec_version: soyapack.v0` in a manifest, `soyaos --spec-version` returning `cli.v0`). Code that drifts from the declared version is a bug.
+Every implementation that claims to implement a spec **must** declare which version it implements (e.g. `spec_version: soyapack.v0` in a manifest, `soya --spec-version` returning `cli.v0`). Code that drifts from the declared version is a bug.
 
 ## Quick links
 
