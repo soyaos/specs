@@ -26,6 +26,7 @@ The manifest is YAML. Field names are `snake_case`. Unknown top-level fields **m
 | Field | Type | Notes |
 |---|---|---|
 | `entry` | string | Path to entry prompt or handler script. |
+| `source` | object | Signed Go source entry. See [Source Agent](#source-agent). |
 | `expose.openai_compat` | enum | `chat` / `responses` / `both`. (DD-005) |
 | `expose.virtual_model_id` | string | Must be of the form `soya:<slug>`. Defaults to `soya:{name}`. |
 | `inputs` | array of `{name, type, optional?, items?}` | Input parameter schema. |
@@ -40,6 +41,61 @@ The manifest is YAML. Field names are `snake_case`. Unknown top-level fields **m
 | `state` | object | See [State](#state). (DD-010) |
 | `sandbox` | object | See [Sandbox](#sandbox). (DD-011) |
 | `uses` | array of `"name@version"` | Skill / Memory pin-exact references. |
+
+### Source Agent
+
+A source Agent uses `source` as its executable entry. It is mutually exclusive
+with `entry` and `prompt.steps`. A prompt-only Agent keeps its existing entry.
+
+```yaml
+source:
+  toolchain: go1.23.12
+  targets: [darwin/arm64, linux/amd64]
+  profile: offline-v1
+```
+
+The module and its main package are at the archive root. `go.mod` declares
+the module. Builds use the standard library and any locked, vendored
+dependencies, with CGO, module downloads, workspace lookup, and automatic
+toolchain downloads disabled. Build commands are determined by SoyaOS.
+The source pack can include prompts, rules, examples, and build inputs. It
+cannot include binaries, private keys, credentials, or generated collectors.
+
+`source.sig` is an Ed25519 signature over the following UTF-8 byte sequence,
+encoded as standard Base64 in the file:
+
+1. The literal line `soyapack.source.v1` followed by a newline.
+2. For each regular archive file except `source.sig`, in bytewise
+   lexicographic order by path, its lowercase SHA-256 digest, two ASCII
+   spaces, its slash-delimited archive path, and a newline.
+
+Paths must be canonical and cannot contain control characters. The signer
+must be trusted by the deployment environment. The signed inventory binds
+the exact manifest bytes, source, and dependency files. Files added or changed
+after signing invalidate the signature.
+
+The deployment environment selects an approved Linux builder by pinned image
+digest and checks that its Go version matches the declared toolchain. The
+build cache binds the signed inventory digest, toolchain, builder image,
+target, and execution profile. A publication records the build provenance
+and output digest. A cache miss requires source verification before rebuilding.
+An existing publication can only reuse a result with the recorded digest.
+Scheduled runs use the published result and never invoke a compiler or model.
+The build produces a WASI command. The target selects the platform hosting
+the WASI runner. The command receives the request as JSON on stdin and returns
+UTF-8 text on stdout.
+
+Set `SOYA_SOURCE_BUILDER_IMAGE` to the preloaded Go image's digest reference and
+`SOYA_SOURCE_TRUSTED_KEY` to the Base64 Ed25519 public key in the deployer's
+configuration. The signing private key stays outside the pack and deployer.
+
+`offline-v1` runs with no network or host filesystem access, no supplied
+business credentials, and bounded memory, CPU, process count, and duration.
+Subprocess capabilities are denied. This profile supports a single schedule.
+Requests for capabilities outside the
+profile fail publication. Record the selected target separately from the
+builder platform and any downstream Pod. The approved builder may run under
+a Linux virtual machine on macOS.
 
 ### Prompt steps
 
@@ -60,8 +116,8 @@ prompt:
 
 Rules:
 
-- `prompt.steps[]` is **mutually exclusive** with the top-level
-  `entry`. Specify exactly one.
+- `prompt.steps[]` is **mutually exclusive** with `entry` and `source`.
+  Specify exactly one Agent entry.
 - Each step requires `id` (short stable handle for logs/traces) and
   `prompt` (path relative to the Pack root).
 - Step `id`s must be unique within the chain.
