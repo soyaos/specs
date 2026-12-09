@@ -78,7 +78,12 @@
           "uniqueItems": true,
           "items": { "enum": ["linux/amd64", "linux/arm64", "darwin/amd64", "darwin/arm64"] }
         },
-        "profile": { "const": "offline-v1" }
+        "profile": { "enum": ["offline-v1", "trusted-moon-v1"] },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["kubernetes.logs", "dingtalk.send"] }
+        }
       }
     },
     "expose": {
@@ -289,17 +294,42 @@
     {
       "if": { "required": ["source"] },
       "then": {
-        "properties": {
-          "kind": { "const": "Agent" },
-          "expose": { "required": ["virtual_model_id"] },
-          "schedules": { "maxItems": 1 }
+        "properties": { "kind": { "const": "Agent" } },
+        "if": { "$ref": "#/$defs/trustedMoonSource" },
+        "then": {
+          "properties": {
+            "affinity": { "const": "moon" },
+            "schedules": { "maxItems": 0 }
+          },
+          "not": {
+            "anyOf": [
+              { "required": ["expose"] },
+              { "required": ["entry"] },
+              { "required": ["prompt"] },
+              { "required": ["sandbox"] },
+              { "required": ["capabilities"] },
+              { "required": ["storage_nas"] },
+              { "required": ["data_plane"] },
+              { "required": ["channels"] },
+              { "required": ["actions"] },
+              { "required": ["uses"] }
+            ]
+          }
+        },
+        "else": {
+          "properties": {
+            "source": { "not": { "required": ["capabilities"] } },
+            "expose": { "required": ["virtual_model_id"] },
+            "schedules": { "maxItems": 1 }
+          }
         }
       }
     },
     {
       "if": { "properties": { "kind": { "const": "Agent" } } },
       "then": {
-        "required": ["expose"],
+        "if": { "$ref": "#/$defs/trustedMoonSource" },
+        "else": { "required": ["expose"] },
         "oneOf": [
           { "required": ["entry"] },
           { "required": ["source"] },
@@ -330,5 +360,16 @@
   ],
   "patternProperties": {
     "^x-": {}
+  },
+  "$defs": {
+    "trustedMoonSource": {
+      "required": ["source"],
+      "properties": {
+        "source": {
+          "required": ["profile"],
+          "properties": { "profile": { "const": "trusted-moon-v1" } }
+        }
+      }
+    }
   }
 }

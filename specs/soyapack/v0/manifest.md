@@ -97,6 +97,43 @@ profile fail publication. Record the selected target separately from the
 builder platform and any downstream Pod. The approved builder may run under
 a Linux virtual machine on macOS.
 
+#### Trusted Moon native source
+
+`trusted-moon-v1` uses the same signed inventory, exact Go toolchain,
+vendored dependencies and isolated builder. It produces a native executable
+for the target Moon. Supported targets are `darwin/arm64`, `darwin/amd64`,
+`linux/arm64` and `linux/amd64`. If set, affinity is `moon`. Launch and
+scheduling are configured locally on the Moon. Omit `expose`, `entry`,
+`prompt` and manifest schedules.
+
+```yaml
+affinity: moon
+source:
+  toolchain: go1.23.12
+  targets: [darwin/arm64]
+  profile: trusted-moon-v1
+  capabilities: [kubernetes.logs, dingtalk.send]
+```
+
+Each signed capability requires a matching local grant referring to an
+absolute configuration file set by the Moon operator. The signature binds
+the capability list. The local release identifies the Moon, source digest,
+target, toolchain, builder and artifact SHA-256. Before each run the Moon
+revalidates the signature, current grants and artifact digest. Connection
+paths and credentials stay outside the archive and builder.
+
+The Moon launches the reviewed native program as a local process with a
+restricted environment and private working directory. `KUBECONFIG` points
+to the granted Kubernetes configuration. The job defaults to
+`SOYA_MOON_MODE=dry-run`. An explicitly enabled delivery run sets
+`SOYA_MOON_MODE=deliver` and passes `SOYA_MOON_DINGTALK_CONFIG` if
+`dingtalk.send` is signed and granted. The program writes the report to
+stdout and must keep credential material out of that report. The host
+starts the command directly, without a model call. Native code runs under
+the Moon account's OS permissions, so the local trusted signing key must
+be limited to reviewed programs. `offline-v1` retains its WASI isolation
+and accepts no native capability declarations.
+
 ### Prompt steps
 
 The `prompt.steps[]` segment expresses an Agent whose system prompt is
